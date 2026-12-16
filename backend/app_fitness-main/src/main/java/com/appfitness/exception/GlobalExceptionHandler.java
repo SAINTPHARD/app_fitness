@@ -11,6 +11,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
  * Classe de tratamento global de exceções para a aplicação.
@@ -227,5 +228,41 @@ public class GlobalExceptionHandler {
 		);
 
 		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(erroResposta);
+	}
+
+	@ExceptionHandler(ErroAnaliseImagemException.class)
+	public ResponseEntity<ErroRespostaDTO> handleErroAnaliseImagem(ErroAnaliseImagemException ex) {
+		ErroRespostaDTO erroResposta = new ErroRespostaDTO(
+				LocalDateTime.now(),
+				HttpStatus.BAD_GATEWAY.value(),
+				"Falha na análise da imagem",
+				List.of("A IA não conseguiu analisar a foto. Tente novamente com outra imagem.")
+		);
+
+		return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(erroResposta);
+	}
+
+	@ExceptionHandler(NenhumAlimentoReconhecidoException.class)
+	public ResponseEntity<ErroRespostaDTO> handleNenhumAlimentoReconhecido(NenhumAlimentoReconhecidoException ex) {
+		ErroRespostaDTO erroResposta = new ErroRespostaDTO(
+				LocalDateTime.now(),
+				HttpStatus.UNPROCESSABLE_ENTITY.value(),
+				"Alimentos não identificados",
+				List.of("Não foi possível identificar alimentos. Tente uma foto mais próxima, nítida e bem iluminada.")
+		);
+
+		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(erroResposta);
+	}
+
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ErroRespostaDTO> handleUploadAcimaDoLimite(MaxUploadSizeExceededException ex) {
+		ErroRespostaDTO erroResposta = new ErroRespostaDTO(
+				LocalDateTime.now(),
+				HttpStatus.PAYLOAD_TOO_LARGE.value(),
+				"Imagem acima do limite",
+				List.of("Envie uma imagem com até 10 MB.")
+		);
+
+		return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(erroResposta);
 	}
 }

@@ -2,9 +2,11 @@ package com.appfitness.controller;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -227,11 +229,20 @@ public class RefeicaoController {
      * Retorna a lista de alimentos sugeridos com gramas e macronutrientes estimados.
      * URL: POST http://localhost:8080/refeicoes/analisar-foto
      */
-    @PostMapping("/analisar-foto")
+    @PostMapping(value = "/analisar-foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<List<Alimento>> analisarFotoPrato(
             @RequestParam("foto") MultipartFile foto,
             Authentication authentication) {
-        
+
+        if (foto == null || foto.isEmpty()) {
+            throw new IllegalArgumentException("Selecione uma imagem de refeição.");
+        }
+        String contentType = foto.getContentType();
+        String mimeType = contentType == null ? "" : contentType.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+        if (!List.of("image/jpeg", "image/png", "image/webp").contains(mimeType)) {
+            throw new IllegalArgumentException("Envie uma imagem JPEG, PNG ou WebP.");
+        }
+
         Usuario usuarioLogado = extrairUsuarioAutenticado(authentication);
         List<Alimento> alimentosIdentificados = refeicaoService.analisarFotoPrato(foto, usuarioLogado);
         

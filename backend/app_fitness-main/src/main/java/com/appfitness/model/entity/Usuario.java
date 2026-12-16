@@ -57,6 +57,10 @@ public class Usuario implements UserDetails {
 	private Integer metaGorduras;
 	private Integer metaAguaMl;
 
+	@JsonIgnore
+	@Column(name = "foto_perfil_src", columnDefinition = "TEXT")
+	private String fotoPerfilSrc;
+
 	@Enumerated(EnumType.STRING)
 	private Objetivo objetivo;
 
@@ -234,6 +238,16 @@ public class Usuario implements UserDetails {
 
 	public void setMetaAguaMl(Integer metaAguaMl) {
 		this.metaAguaMl = metaAguaMl;
+	}
+
+	@JsonIgnore
+	public String getFotoPerfilSrc() {
+		return fotoPerfilSrc;
+	}
+
+	@JsonIgnore
+	public void setFotoPerfilSrc(String fotoPerfilSrc) {
+		this.fotoPerfilSrc = fotoPerfilSrc;
 	}
 
 	public Objetivo getObjetivo() {

@@ -3,12 +3,14 @@ package com.appfitness.service;
 import java.io.IOException;
 import java.io.InputStream;
 import java.text.Normalizer;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
@@ -19,16 +21,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 
 /**
- * Fonte única do catálogo de exercícios: um JSON estático embarcado no jar
- * ({@code resources/data/exercicios.json}), já em português e com GIF de
- * demonstração. Substitui a integração anterior (API Ninjas + tradução via
- * Gemini + cache) — sem chamada de rede, sem rate-limit, sem dependência
- * externa que possa falhar durante uma apresentação.
+ * Combina o catálogo JSON embarcado no jar, já em português e com GIF de
+ * demonstração, com os resultados da API Ninjas quando {@code NINJAS_API_KEY}
+ * está configurada. O catálogo local continua disponível como base e fallback.
  *
  * O arquivo é lido e parseado uma única vez na inicialização
  * ({@link PostConstruct}) e mantido em memória; requisições subsequentes só
- * filtram a lista já carregada com Streams — não há necessidade de cache
- * (@Cacheable) porque não há I/O nem chamada externa por requisição.
+ * filtram a lista já carregada com Streams; a API externa só é consultada
+ * quando há chave configurada.
  */
 @Service
 public class CatalogoLocalService {
@@ -39,7 +39,7 @@ public class CatalogoLocalService {
     private static final String CAMINHO_ARQUIVO = "data/catalogo_exercicios_completo.json";
     private static final Map<String, String> ALIASES_MUSCULARES = Map.ofEntries(
             Map.entry("pectorals", "chest"), Map.entry("peitoral", "chest"),
-            Map.entry("quads", "quadriceps"), Map.entry("pernas", "quadriceps"),
+            Map.entry("quads", "quadriceps"), Map.entry("pernas", "quadriceps"), Map.entry("legs", "quadriceps"),
             Map.entry("posterior", "hamstrings"), Map.entry("femoral", "hamstrings"),
             Map.entry("posterior de coxa", "hamstrings"),
             Map.entry("gluteo", "glutes"), Map.entry("gluteos", "glutes"),
@@ -48,14 +48,21 @@ public class CatalogoLocalService {
     );
 
     private final ObjectMapper objectMapper;
+    private final ApiNinjasExercicioService apiNinjasExercicioService;
     private List<ExercicioExternoDTO> catalogoCompleto = List.of();
 
     public CatalogoLocalService() {
+        this(null);
+    }
+
+    @Autowired
+    public CatalogoLocalService(ApiNinjasExercicioService apiNinjasExercicioService) {
         // Mesmo padrão do GeminiVisionService: instanciamos nosso próprio
         // ObjectMapper (Jackson 2 clássico) em vez de depender de injeção,
         // já que o Spring Boot 4 só auto-configura o ObjectMapper da nova
         // stack Jackson 3 como bean.
         this.objectMapper = new ObjectMapper();
+        this.apiNinjasExercicioService = apiNinjasExercicioService;
     }
 
     @PostConstruct
@@ -85,6 +92,11 @@ public class CatalogoLocalService {
      * isso como "nenhum exercício encontrado" em vez de um banner de falha.
      */
     public List<ExercicioExternoDTO> buscarExerciciosPorMusculo(String musculo) {
+        return buscarExerciciosPorMusculo(musculo, null, null, null);
+    }
+
+    public List<ExercicioExternoDTO> buscarExerciciosPorMusculo(String musculo, String nome,
+                                                                 String equipamento, String dificuldade) {
         if (musculo == null || musculo.isBlank()) {
             throw new IllegalArgumentException("O músculo consultado é obrigatório.");
         }
@@ -92,10 +104,35 @@ public class CatalogoLocalService {
         String valorRecebido = normalizarMusculo(musculo);
         String musculoNormalizado = ALIASES_MUSCULARES.getOrDefault(valorRecebido, valorRecebido);
 
-        return catalogoCompleto.stream()
+        List<ExercicioExternoDTO> locais = catalogoCompleto.stream()
                 .filter(exercicio -> musculoNormalizado.equals(
                         exercicio.muscle() == null ? null : exercicio.muscle().trim().toLowerCase(Locale.ROOT)))
                 .toList();
+
+        String musculoApi = switch (musculoNormalizado) {
+            case "legs" -> "quadriceps";
+            case "back" -> "lats";
+            case "core" -> "abdominals";
+            default -> musculoNormalizado;
+        };
+        List<ExercicioExternoDTO> externos = apiNinjasExercicioService == null
+                ? List.of()
+                : apiNinjasExercicioService.buscar(musculoApi, nome, equipamento, dificuldade);
+
+        Map<String, ExercicioExternoDTO> unicosPorNome = new LinkedHashMap<>();
+        externos.forEach(exercicio -> unicosPorNome.putIfAbsent(chaveNome(exercicio.name()), exercicio));
+        locais.forEach(exercicio -> unicosPorNome.putIfAbsent(chaveNome(exercicio.name()), exercicio));
+        return List.copyOf(unicosPorNome.values());
+    }
+
+    private String chaveNome(String nome) {
+        return normalizarTexto(nome == null ? "" : nome).replaceAll("[^a-z0-9]+", " ").trim();
+    }
+
+    private String normalizarTexto(String valor) {
+        return Normalizer.normalize(valor, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
     }
 
     private String normalizarMusculo(String musculo) {

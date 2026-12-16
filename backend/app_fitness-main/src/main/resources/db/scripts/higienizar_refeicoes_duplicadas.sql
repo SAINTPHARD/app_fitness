@@ -7,11 +7,10 @@
 -- `uk_refeicao_usuario_data_nome` (ver Refeicao.java) — se já existirem
 -- duplicatas na base, o ALTER TABLE que cria a constraint falha no boot.
 --
--- Nota: este script NÃO está na pasta db/migration/ porque não é uma
--- migração versionada de schema (Flyway não está habilitado neste projeto
--- ainda — os arquivos V1/V2/V3 em db/migration/ existem mas a dependência e
--- a config do Flyway não foram adicionadas ao projeto). É uma operação de
--- dados, de uma vez só, para rodar manualmente.
+-- Nota: este script NÃO está na pasta db/migration/ porque é uma operação
+-- pontual de dados. A produção existente recebe baseline na V12; o script
+-- só é necessário antes de aplicar manualmente a constraint V4 a uma base
+-- legada que tenha refeições duplicadas.
 --
 -- O que faz:
 --   1. Identifica grupos de refeições duplicadas (mesmo usuario_id + mesma

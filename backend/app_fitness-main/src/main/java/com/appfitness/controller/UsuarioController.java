@@ -1,14 +1,18 @@
 package com.appfitness.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.appfitness.exception.AcessoNegadoException;
 import com.appfitness.dto.usuario.MetasUsuarioDTO;
 import com.appfitness.dto.usuario.AlterarSenhaDTO;
 import com.appfitness.dto.usuario.ConfirmarExclusaoContaDTO;
+import com.appfitness.dto.usuario.FotoPerfilResponseDTO;
 import com.appfitness.dto.usuario.UsuarioRequestDTO;
 import com.appfitness.dto.usuario.UsuarioResponseDTO;
 import com.appfitness.model.entity.Usuario;
@@ -63,6 +67,34 @@ public class UsuarioController {
     public ResponseEntity<Usuario> buscarUsuarioAutenticado(Authentication authentication) {
         Usuario usuarioLogado = extrairUsuarioAutenticado(authentication);
         return ResponseEntity.ok(usuarioService.buscarPorId(usuarioLogado.getId()));
+    }
+
+    @GetMapping("/me/foto")
+    public ResponseEntity<FotoPerfilResponseDTO> buscarFotoPerfil(Authentication authentication) {
+        Usuario usuarioLogado = extrairUsuarioAutenticado(authentication);
+        String foto = usuarioService.buscarFotoPerfil(usuarioLogado.getId());
+        if (foto == null || foto.isBlank()) {
+            return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+        }
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(new FotoPerfilResponseDTO(foto));
+    }
+
+    @PutMapping(value = "/me/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Void> salvarFotoPerfil(
+            @RequestParam("foto") MultipartFile foto,
+            Authentication authentication) {
+        Usuario usuarioLogado = extrairUsuarioAutenticado(authentication);
+        usuarioService.salvarFotoPerfil(usuarioLogado.getId(), foto);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
+    @DeleteMapping("/me/foto")
+    public ResponseEntity<Void> removerFotoPerfil(Authentication authentication) {
+        Usuario usuarioLogado = extrairUsuarioAutenticado(authentication);
+        usuarioService.removerFotoPerfil(usuarioLogado.getId());
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
     /**

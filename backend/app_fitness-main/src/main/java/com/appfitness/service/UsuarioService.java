@@ -1,11 +1,20 @@
 package com.appfitness.service;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.Base64;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.appfitness.model.entity.Usuario;
 import com.appfitness.repository.UsuarioRepository;
@@ -19,6 +28,9 @@ import com.appfitness.exception.AcessoNegadoException;
  */
 @Service
 public class UsuarioService {
+
+    private static final long TAMANHO_MAXIMO_FOTO_PERFIL = 1_572_864L;
+    private static final int DIMENSAO_MAXIMA_FOTO_PERFIL = 4_000;
 
     private final UsuarioRepository repository;
     private final PasswordEncoder passwordEncoder;
@@ -115,6 +127,82 @@ public class UsuarioService {
         usuario.setMetaAguaMl(metas.getAguaMl());
         return paraMetasDTO(repository.save(usuario));
     }
+
+    @Transactional(readOnly = true)
+    public String buscarFotoPerfil(Long id) {
+        return buscarPorId(id).getFotoPerfilSrc();
+    }
+
+    @Transactional
+    public void salvarFotoPerfil(Long id, MultipartFile foto) {
+        FotoPerfil fotoValidada = validarFotoPerfil(foto);
+
+        Usuario usuario = buscarPorId(id);
+        usuario.setFotoPerfilSrc("data:" + fotoValidada.tipo() + ";base64," + Base64.getEncoder().encodeToString(fotoValidada.bytes()));
+        repository.save(usuario);
+    }
+
+    @Transactional
+    public void removerFotoPerfil(Long id) {
+        Usuario usuario = buscarPorId(id);
+        usuario.setFotoPerfilSrc(null);
+        repository.save(usuario);
+    }
+
+    private FotoPerfil validarFotoPerfil(MultipartFile foto) {
+        if (foto == null || foto.isEmpty()) {
+            throw new IllegalArgumentException("Selecione uma foto de perfil.");
+        }
+        if (foto.getSize() > TAMANHO_MAXIMO_FOTO_PERFIL) {
+            throw new IllegalArgumentException("A foto de perfil deve ter no máximo 1,5 MB.");
+        }
+
+        String tipo = foto.getContentType();
+        if (!"image/jpeg".equalsIgnoreCase(tipo) && !"image/png".equalsIgnoreCase(tipo)) {
+            throw new IllegalArgumentException("A foto deve estar no formato JPEG ou PNG.");
+        }
+
+        final byte[] bytes;
+        try {
+            bytes = foto.getBytes();
+        } catch (IOException erro) {
+            throw new IllegalArgumentException("Não foi possível ler a foto enviada.", erro);
+        }
+        validarConteudoImagem(bytes, tipo);
+        return new FotoPerfil(tipo.toLowerCase(Locale.ROOT), bytes);
+    }
+
+    private void validarConteudoImagem(byte[] bytes, String tipo) {
+        try (ImageInputStream entrada = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+            Iterator<ImageReader> leitores = ImageIO.getImageReaders(entrada);
+            if (!leitores.hasNext()) {
+                throw new IllegalArgumentException("O arquivo enviado não contém uma imagem válida.");
+            }
+
+            ImageReader leitor = leitores.next();
+            try {
+                leitor.setInput(entrada, true, true);
+                String formato = leitor.getFormatName();
+                boolean formatoCompativel = "image/jpeg".equalsIgnoreCase(tipo)
+                        ? "JPEG".equalsIgnoreCase(formato)
+                        : "PNG".equalsIgnoreCase(formato);
+                int largura = leitor.getWidth(0);
+                int altura = leitor.getHeight(0);
+                if (!formatoCompativel || largura < 1 || altura < 1
+                        || largura > DIMENSAO_MAXIMA_FOTO_PERFIL || altura > DIMENSAO_MAXIMA_FOTO_PERFIL
+                        || (long) largura * altura > 16_000_000L) {
+                    throw new IllegalArgumentException("A imagem deve ser JPEG ou PNG e ter até 4.000 × 4.000 pixels.");
+                }
+                leitor.read(0);
+            } finally {
+                leitor.dispose();
+            }
+        } catch (IOException erro) {
+            throw new IllegalArgumentException("O arquivo enviado não contém uma imagem válida.", erro);
+        }
+    }
+
+    private record FotoPerfil(String tipo, byte[] bytes) {}
 
     private MetasUsuarioDTO paraMetasDTO(Usuario usuario) {
         MetasUsuarioDTO dto = new MetasUsuarioDTO();

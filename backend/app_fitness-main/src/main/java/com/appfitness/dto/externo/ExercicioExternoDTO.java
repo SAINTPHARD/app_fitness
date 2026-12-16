@@ -3,12 +3,9 @@ package com.appfitness.dto.externo;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /**
- * Formato de exercício exposto pelo catálogo ({@code CatalogoLocalService}).
- * O nome do tipo e o pacote ({@code dto.externo}) ficaram do desenho anterior
- * (API Ninjas), mas hoje a única fonte é o arquivo local
- * {@code resources/data/exercicios.json} — já em português, sem tradução
- * automática. {@code gifUrl} é o campo novo: aponta para a animação exibida
- * no card do catálogo no frontend.
+ * Formato comum para os exercícios locais e para os resultados da API Ninjas.
+ * O campo {@code gifUrl} é preenchido pelo catálogo local quando há animação;
+ * a API externa não fornece GIF nesse formato.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ExercicioExternoDTO(
