@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'expo-router';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ArrowRight, Check, Download, LockKeyhole, LogOut, ShieldCheck } from 'lucide-react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthButton, AuthField, AuthMessage } from '../components/auth/AuthScreen';
@@ -23,6 +23,12 @@ export default function Configuracoes() {
   const [senhaSucesso, setSenhaSucesso] = useState(false);
   const [senhaBusy, setSenhaBusy] = useState(false);
   const [excluirBusy, setExcluirBusy] = useState(false);
+
+  function abrirPrivacidade() {
+    void Linking.openURL('https://app-fitness-murex.vercel.app/privacidade').catch(() => {
+      Alert.alert('Privacidade', 'Não foi possível abrir a política. Tente novamente.');
+    });
+  }
 
   function confirmarSaida() {
     Alert.alert('Sair da conta?', 'Você precisará entrar novamente para acessar seus dados.', [
@@ -100,6 +106,12 @@ export default function Configuracoes() {
   </CartaoMobile>
 
   <CartaoMobile titulo="Segurança da conta">
+    <Pressable accessibilityRole="link" onPress={abrirPrivacidade}
+      style={[styles.linkSeguranca, { borderColor: palette.border, backgroundColor: palette.surfaceMuted }]}>
+      <ShieldCheck size={19} color={palette.primary} />
+      <Text style={[styles.linkTexto, { color: palette.textPrimary }]}>Política de Privacidade</Text>
+      <ArrowRight size={17} color={palette.primary} />
+    </Pressable>
     <View style={[styles.avisoSeguranca, { backgroundColor: palette.surfaceMuted, borderColor: palette.border }]}>
       <View style={styles.linhaSeguranca}><ShieldCheck size={19} color={palette.primary} /><Text style={[styles.textoInfoSeguranca, { color: palette.textPrimary }]}>O acesso à sua conta e às suas fotos exige uma sessão autenticada.</Text></View>
       <View style={styles.linhaSeguranca}><LockKeyhole size={19} color={palette.primary} /><Text style={[styles.textoInfoSeguranca, { color: palette.textPrimary }]}>A senha é protegida no servidor e não é exibida pelo aplicativo.</Text></View>

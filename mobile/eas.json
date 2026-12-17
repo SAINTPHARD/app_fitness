@@ -10,12 +10,23 @@
     "preview": {
       "distribution": "internal",
       "channel": "preview",
-      "env": { "EXPO_PUBLIC_APP_ENV": "preview" }
+      "android": { "buildType": "apk" },
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "preview",
+        "EXPO_PUBLIC_API_URL": "https://app-fitness-mpmk.onrender.com"
+      }
     },
     "production": {
       "channel": "production",
-      "env": { "EXPO_PUBLIC_APP_ENV": "production" }
+      "android": { "buildType": "app-bundle" },
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "production",
+        "EXPO_PUBLIC_API_URL": "https://app-fitness-mpmk.onrender.com"
+      }
     }
   },
-  "submit": { "production": {} }
+  "submit": {
+    "internal": { "android": { "track": "internal" } },
+    "production": { "android": { "track": "production", "releaseStatus": "draft" } }
+  }
 }

@@ -35,6 +35,7 @@ const config: ExpoConfig = {
   name: 'System Fitness',
   slug: 'system-fitness-mobile',
   version: '1.0.0',
+  icon: './assets/images/system-fitness-icon.png',
   scheme: 'systemfitness',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
@@ -44,7 +45,13 @@ const config: ExpoConfig = {
     'expo-dev-client',
     'expo-secure-store',
     'expo-sharing',
-    'expo-splash-screen',
+    ['expo-splash-screen', {
+      image: './assets/images/system-fitness-splash.png',
+      imageWidth: 180,
+      resizeMode: 'contain',
+      backgroundColor: '#f5f6f2',
+      dark: { backgroundColor: '#111613' },
+    }],
     ['expo-image-picker', {
       photosPermission: 'O System Fitness acessa suas fotos quando você escolhe uma imagem para analisar uma refeição ou registrar seu progresso.',
       cameraPermission: 'O System Fitness acessa a câmera quando você escolhe fotografar uma refeição ou registrar seu progresso.',
@@ -54,7 +61,14 @@ const config: ExpoConfig = {
   experiments: { typedRoutes: true },
   extra: { appEnv },
   ios: { supportsTablet: true, bundleIdentifier: 'com.saintphard.systemfitness' },
-  android: { package: 'com.saintphard.systemfitness' },
+  android: {
+    package: 'com.saintphard.systemfitness',
+    adaptiveIcon: {
+      foregroundImage: './assets/images/system-fitness-foreground.png',
+      monochromeImage: './assets/images/system-fitness-foreground.png',
+      backgroundColor: '#0f766e',
+    },
+  },
 };
 
 export default config;
