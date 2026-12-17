@@ -34,6 +34,7 @@ if (apiUrl) {
 const config: ExpoConfig = {
   name: 'System Fitness',
   slug: 'system-fitness-mobile',
+  owner: 'robedsondevs-team',
   version: '1.0.0',
   icon: './assets/images/system-fitness-icon.png',
   scheme: 'systemfitness',
@@ -59,7 +60,7 @@ const config: ExpoConfig = {
     }],
   ],
   experiments: { typedRoutes: true },
-  extra: { appEnv },
+  extra: { appEnv, eas: { projectId: '9fd42202-1e62-42be-9bdb-79b97c0ef1c0' } },
   ios: { supportsTablet: true, bundleIdentifier: 'com.saintphard.systemfitness' },
   android: {
     package: 'com.saintphard.systemfitness',
